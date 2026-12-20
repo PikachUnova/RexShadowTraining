@@ -34,9 +34,10 @@ public static class RexAnimationBuilder
     [MenuItem("Tools/Zen Castle/Build Animations")]
     public static void BakeAndAssign()
     {
-        var rexRoot = GameObject.Find("/Rex");
-        if (rexRoot == null) { Debug.LogError("Build Animations: run Tools > Zen Castle > Build Level first (no Rex in the scene)."); return; }
+        var rexRoot = GameObject.Find("/Player") ?? GameObject.Find("/Rex");
+        if (rexRoot == null) { Debug.LogError("Build Animations: no Player (or Rex) object in the scene."); return; }
         Transform rexModel = rexRoot.transform.Find("RexPlayer");
+        if (rexModel == null) { Debug.LogError("Build Animations: no RexPlayer child under " + rexRoot.name); return; }
 
         var guards = Object.FindObjectsByType<Patroller>(FindObjectsSortMode.None);
         Transform guardModel = null;
@@ -205,9 +206,16 @@ public static class RexAnimationBuilder
         }
         rig.Restore();
 
-        AssetDatabase.DeleteAsset(assetPath);
-        var clip = new AnimationClip { frameRate = 30f, name = System.IO.Path.GetFileNameWithoutExtension(assetPath) };
-        AssetDatabase.CreateAsset(clip, assetPath);
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
+        if (clip != null)
+        {
+            foreach (var b in AnimationUtility.GetCurveBindings(clip)) AnimationUtility.SetEditorCurve(clip, b, null);
+        }
+        else
+        {
+            clip = new AnimationClip { frameRate = 30f, name = System.IO.Path.GetFileNameWithoutExtension(assetPath) };
+            AssetDatabase.CreateAsset(clip, assetPath);
+        }
 
         foreach (var kv in rig.bone)
         {
@@ -277,8 +285,8 @@ public static class RexAnimationBuilder
 
     static AnimatorController SetupDinoController(AnimationClip idle, AnimationClip walk)
     {
-        AssetDatabase.DeleteAsset(DinoControllerPath);
-        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(DinoControllerPath);
+        var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(DinoControllerPath)
+                   ?? AnimatorController.CreateAnimatorControllerAtPath(DinoControllerPath);
         EnsureParam(ctrl, "Speed", AnimatorControllerParameterType.Float);
 
         var sm = ctrl.layers[0].stateMachine;
@@ -338,6 +346,17 @@ public static class RexAnimationBuilder
         if (anim == null) anim = model.gameObject.AddComponent<Animator>();
         anim.runtimeAnimatorController = ctrl;
         anim.applyRootMotion = false;
+
+        // use the Avatar generated from the model's own FBX (Generic rig)
+        var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(model.gameObject);
+        string fbxPath = source != null ? AssetDatabase.GetAssetPath(source) : null;
+        if (!string.IsNullOrEmpty(fbxPath))
+        {
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+            {
+                if (o is Avatar av) { anim.avatar = av; break; }
+            }
+        }
         EditorUtility.SetDirty(anim);
         return anim;
     }

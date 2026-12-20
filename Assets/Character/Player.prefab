@@ -124,7 +124,7 @@ MonoBehaviour:
   gravity: -20
   model: {fileID: 1106478816318952544}
   cameraTransform: {fileID: 0}
-  animator: {fileID: 0}
+  animator: {fileID: 6465810388428672538}
 --- !u!114 &7061457659699791474
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -211,6 +211,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: RexPlayer
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 63b04ce5003bf43abb2fe3c93c1ef761, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 37d51807c12284b34932f302fbdfd9a8, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -743,6 +747,11 @@ Transform:
 --- !u!4 &6386193742840022554 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3426701946690488943, guid: 63b04ce5003bf43abb2fe3c93c1ef761, type: 3}
+  m_PrefabInstance: {fileID: 635493409201779595}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6465810388428672538 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 63b04ce5003bf43abb2fe3c93c1ef761, type: 3}
   m_PrefabInstance: {fileID: 635493409201779595}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &6485040466329129130 stripped
