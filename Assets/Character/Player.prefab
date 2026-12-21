@@ -46,6 +46,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoneFollower
   bone: {fileID: 4451764049076482378}
+  useOffsets: 1
+  positionOffset: {x: 0.07173112, y: 0.021786293, z: -0.00316928}
+  rotationOffset: {x: 0.6916548, y: 0.00000007864271, z: -0.7071068, w: 0.14701582}
 --- !u!1 &6035450899444297761
 GameObject:
   m_ObjectHideFlags: 0
@@ -143,6 +146,8 @@ MonoBehaviour:
   behindDot: -0.3
   facingDot: 0.3
   cooldown: 0.6
+  impactDelay: 0.2
+  animator: {fileID: 6465810388428672538}
 --- !u!1001 &635493409201779595
 PrefabInstance:
   m_ObjectHideFlags: 0

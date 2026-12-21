@@ -219,26 +219,21 @@ public class Patroller : MonoBehaviour
     {
         if (IsDefeated) return;
         IsDefeated = true;
-        if (animator != null) animator.enabled = false;
+        if (animator != null)
+        {
+            animator.SetFloat("Speed", 0f);
+            animator.SetTrigger("Defeated");
+        }
         if (agent != null && agent.enabled) agent.enabled = false;
         if (coneRenderer != null) coneRenderer.enabled = false;
         foreach (var c in GetComponents<Collider>()) c.enabled = false;
         StartCoroutine(DefeatRoutine());
     }
 
-    IEnumerator DefeatRoutine()
+IEnumerator DefeatRoutine()
     {
-        Transform v = visualRoot != null ? visualRoot : transform;
-        Quaternion from = v.localRotation;
-        Quaternion to = from * Quaternion.Euler(0f, 0f, 90f);
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / 0.35f;
-            v.localRotation = Quaternion.Slerp(from, to, Mathf.Clamp01(t));
-            yield return null;
-        }
-        yield return new WaitForSeconds(0.6f);
+        // the Defeated animation plays the stagger and fall; stay down a moment, then vanish in smoke
+        yield return new WaitForSeconds(2.0f);
         if (GameManager.Instance != null) GameManager.Instance.SpawnPoof(transform.position);
         gameObject.SetActive(false);
     }

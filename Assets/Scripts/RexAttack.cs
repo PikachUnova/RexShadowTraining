@@ -18,13 +18,14 @@ public class RexAttack : MonoBehaviour
     public float cooldown = 0.6f;
 
     float cooldownTimer;
-    bool swinging;
-    Quaternion katanaRestRot;
+    [Tooltip("Seconds into the swing animation when the blade connects.")]
+    public float impactDelay = 0.2f;
+    public Animator animator;
 
     void Awake()
     {
         if (rex == null) rex = GetComponent<RexController>();
-        if (katana != null) katanaRestRot = katana.localRotation;
+        if (animator == null) animator = GetComponentInChildren<Animator>();
     }
 
     bool AttackPressed()
@@ -45,8 +46,8 @@ public class RexAttack : MonoBehaviour
         if (cooldownTimer <= 0f && AttackPressed())
         {
             cooldownTimer = cooldown;
-            StartCoroutine(Swing());
-            TryBackstab();
+            if (animator != null) animator.SetTrigger("Attack");
+            StartCoroutine(StabAfterDelay());
         }
     }
 
@@ -72,36 +73,12 @@ public class RexAttack : MonoBehaviour
         }
     }
 
-    IEnumerator Swing()
+IEnumerator StabAfterDelay()
     {
-        if (katana == null || swinging) yield break;
-        swinging = true;
-
-        Quaternion windUp = katanaRestRot * Quaternion.Euler(0f, -70f, 0f);
-        Quaternion slash = katanaRestRot * Quaternion.Euler(0f, 70f, 0f);
-
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / 0.08f;
-            katana.localRotation = Quaternion.Slerp(katanaRestRot, windUp, Mathf.Clamp01(t));
-            yield return null;
-        }
-        t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / 0.12f;
-            katana.localRotation = Quaternion.Slerp(windUp, slash, Mathf.Clamp01(t));
-            yield return null;
-        }
-        t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / 0.2f;
-            katana.localRotation = Quaternion.Slerp(slash, katanaRestRot, Mathf.Clamp01(t));
-            yield return null;
-        }
-        katana.localRotation = katanaRestRot;
-        swinging = false;
+        yield return new WaitForSeconds(impactDelay);
+        TryBackstab();
     }
+
+
+
 }
