@@ -22,6 +22,26 @@ public class RexAttack : MonoBehaviour
     public float impactDelay = 0.2f;
     public Animator animator;
 
+    [Header("Sound")]
+    public AudioClip sliceClip;
+    public AudioClip impactClip;
+    [Range(0f, 1f)] public float sliceVolume = 0.8f;
+    [Range(0f, 1f)] public float impactVolume = 1f;
+    AudioSource sfx;
+
+    void Play(AudioClip clip, float volume, float pitchJitter)
+    {
+        if (clip == null) return;
+        if (sfx == null)
+        {
+            sfx = gameObject.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            sfx.spatialBlend = 0f;
+        }
+        sfx.pitch = Random.Range(1f - pitchJitter, 1f + pitchJitter);
+        sfx.PlayOneShot(clip, volume);
+    }
+
     void Awake()
     {
         if (rex == null) rex = GetComponent<RexController>();
@@ -47,6 +67,7 @@ public class RexAttack : MonoBehaviour
         {
             cooldownTimer = cooldown;
             if (animator != null) animator.SetTrigger("Attack");
+            Play(sliceClip, sliceVolume, 0.06f);
             StartCoroutine(StabAfterDelay());
         }
     }
@@ -68,6 +89,7 @@ public class RexAttack : MonoBehaviour
             if (rexBehindGuard && rexFacingGuard)
             {
                 p.Defeat();
+                Play(impactClip, impactVolume, 0.05f);
                 if (GameManager.Instance != null) GameManager.Instance.ShowMessage("Takedown!", 1.0f);
             }
         }

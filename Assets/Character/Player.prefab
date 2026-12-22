@@ -128,6 +128,14 @@ MonoBehaviour:
   model: {fileID: 1106478816318952544}
   cameraTransform: {fileID: 0}
   animator: {fileID: 0}
+  footstepClips:
+  - {fileID: 8300000, guid: 34074dfdafef74b83b3a45a23cb076e7, type: 3}
+  - {fileID: 8300000, guid: e5c45c9ffa9e3421b9bba097dc4fab63, type: 3}
+  - {fileID: 8300000, guid: f116677eb4d4b443fb2e964e6136fd42, type: 3}
+  walkVolume: 0.7
+  sneakVolume: 0.25
+  walkStride: 1.37
+  sneakStride: 1
 --- !u!114 &7061457659699791474
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -148,6 +156,10 @@ MonoBehaviour:
   cooldown: 0.6
   impactDelay: 0.2
   animator: {fileID: 0}
+  sliceClip: {fileID: 8300000, guid: f2166d8d711f542569cfe06cb0af5f4f, type: 3}
+  impactClip: {fileID: 8300000, guid: 50e75311236af48eeb6cc24b5da47700, type: 3}
+  sliceVolume: 0.8
+  impactVolume: 1
 --- !u!1001 &635493409201779595
 PrefabInstance:
   m_ObjectHideFlags: 0

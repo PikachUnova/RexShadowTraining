@@ -28,12 +28,30 @@ public class GameManager : MonoBehaviour
     [Tooltip("How long the ninjutsu hand seal is held before the poof.")]
     [SerializeField] private GameObject poofPrefab;
 
+    [Header("Sound")]
+    public AudioClip poofClip;
+    [Range(0f, 1f)] public float poofVolume = 0.8f;
+    AudioSource sfx;
+
     public float sealTime = 0.7f;
 
     Transform respawnPoint;
     bool busy;
     bool won;
     float messageTimer;
+
+    void Play(AudioClip clip, float volume, float pitchJitter)
+    {
+        if (clip == null) return;
+        if (sfx == null)
+        {
+            sfx = gameObject.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            sfx.spatialBlend = 0f;
+        }
+        sfx.pitch = Random.Range(1f - pitchJitter, 1f + pitchJitter);
+        sfx.PlayOneShot(clip, volume);
+    }
 
     void Awake()
     {
@@ -146,6 +164,7 @@ IEnumerator SpottedRoutine()
 
     public void SpawnPoof(Vector3 position)
     {
+        Play(poofClip, poofVolume, 0.06f);
         if (poofPrefab != null)
             Instantiate(poofPrefab, position, startPoint.transform.rotation);
     }

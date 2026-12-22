@@ -24178,11 +24178,12 @@ MonoBehaviour:
   cameraFollow: {fileID: 330585548}
   startPoint: {fileID: 1265083149}
   messageText: {fileID: 1144966691}
-  logMaterial: {fileID: 2100000, guid: 9ca25589a43834b769edb2ad15188213, type: 2}
   logPrefab: {fileID: 4716355786293496256, guid: 6657eb2ae60ac446097691b1c49f6b1c, type: 3}
   logDuration: 1.6
   scaredTime: 0.9
   poofPrefab: {fileID: 776128565913752535, guid: 41d7709b16458420e80a2351dbc65207, type: 3}
+  poofClip: {fileID: 8300000, guid: d4daafc0f45f94d6f89ef8990f9cb1f2, type: 3}
+  poofVolume: 0.8
   sealTime: 0.7
 --- !u!4 &1172479678
 Transform:
@@ -43731,6 +43732,14 @@ PrefabInstance:
       propertyPath: animator
       value: 
       objectReference: {fileID: 1824685503}
+    - target: {fileID: 7061457659699791474, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
+      propertyPath: sliceClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 19d7218e85d284df8b3a3aa34bc89fa6, type: 3}
+    - target: {fileID: 7061457659699791474, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
+      propertyPath: impactClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 7722465db1d5d4f398d7d5e4f2098e43, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -22,6 +22,17 @@ public class RexController : MonoBehaviour
     public Transform cameraTransform;
     public Animator animator;
 
+    [Header("Footsteps")]
+    public AudioClip[] footstepClips;
+    [Range(0f, 1f)] public float walkVolume = 0.7f;
+    [Range(0f, 1f)] public float sneakVolume = 0.25f;
+    [Tooltip("Metres travelled between footfalls (matches the walk/sneak animation cadence).")]
+    public float walkStride = 1.37f;
+    public float sneakStride = 1.0f;
+    AudioSource sfx;
+    float stepDistance;
+    int lastStep = -1;
+
     public bool ControlEnabled { get; set; } = true;
     public bool IsSneaking { get; private set; }
 
@@ -92,6 +103,8 @@ void Awake()
         Vector3 velocity = dir * speed + Vector3.up * verticalVelocity;
         cc.Move(velocity * Time.deltaTime);
 
+        UpdateFootsteps(dir.magnitude > 0.1f && cc.isGrounded, speed * dir.magnitude);
+
         Animate(dir.magnitude);
     }
 
@@ -100,6 +113,29 @@ void Animate(float moveAmount)
         if (animator == null) return;
         animator.SetFloat("Speed", moveAmount, 0.08f, Time.deltaTime);
         animator.SetBool("Sneaking", IsSneaking);
+    }
+
+    void UpdateFootsteps(bool moving, float planarSpeed)
+    {
+        if (footstepClips == null || footstepClips.Length == 0) return;
+        if (!moving || !model.gameObject.activeInHierarchy) { stepDistance = 0f; return; }
+
+        stepDistance += planarSpeed * Time.deltaTime;
+        float stride = IsSneaking ? sneakStride : walkStride;
+        if (stepDistance < stride) return;
+        stepDistance -= stride;
+
+        if (sfx == null)
+        {
+            sfx = gameObject.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            sfx.spatialBlend = 0f;
+        }
+        int i = Random.Range(0, footstepClips.Length);
+        if (footstepClips.Length > 1 && i == lastStep) i = (i + 1) % footstepClips.Length;
+        lastStep = i;
+        sfx.pitch = Random.Range(0.92f, 1.08f);
+        sfx.PlayOneShot(footstepClips[i], IsSneaking ? sneakVolume : walkVolume);
     }
 
     /// <summary>Teleport Rex (used for respawning).</summary>
