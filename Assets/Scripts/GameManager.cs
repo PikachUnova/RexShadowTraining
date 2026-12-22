@@ -21,9 +21,14 @@ public class GameManager : MonoBehaviour
     public Text messageText;
 
     [Header("Ninjutsu log")]
-    public Material logMaterial;
-    public Material poofMaterial;
+    [SerializeField] private GameObject logPrefab;
     public float logDuration = 1.6f;
+    [Tooltip("Rex shivers and looks around before the hand seal (matches the Rex_Scared clip).")]
+    public float scaredTime = 0.9f;
+    [Tooltip("How long the ninjutsu hand seal is held before the poof.")]
+    [SerializeField] private GameObject poofPrefab;
+
+    public float sealTime = 0.7f;
 
     Transform respawnPoint;
     bool busy;
@@ -83,14 +88,23 @@ public class GameManager : MonoBehaviour
         StartCoroutine(SpottedRoutine());
     }
 
-    IEnumerator SpottedRoutine()
+IEnumerator SpottedRoutine()
     {
         busy = true;
         rex.ControlEnabled = false;
         SetPatrollersFrozen(true);
-        ShowMessage("Spotted!", logDuration + 0.4f);
+        ShowMessage("Spotted!", scaredTime + sealTime + logDuration + 0.4f);
 
-        // Ninjutsu: Rex vanishes and a log is left behind.
+        // 1) Rex gets scared and looks side to side, 2) strikes the ninjutsu hand seal
+        var attack = rex.GetComponent<RexAttack>();
+        GameObject katana = (attack != null && attack.katana != null) ? attack.katana.gameObject : null;
+        if (rex.animator != null) rex.animator.SetTrigger("Caught");
+        yield return new WaitForSeconds(scaredTime);
+        if (katana != null) katana.SetActive(false);   // katana put away for the seal
+        yield return new WaitForSeconds(sealTime);
+        if (rex.animator != null) rex.animator.ResetTrigger("Caught");
+
+        // 3) Poof: Rex vanishes and a log is left behind.
         Vector3 here = rex.transform.position;
         rex.SetVisible(false);
         SpawnPoof(here);
@@ -102,7 +116,8 @@ public class GameManager : MonoBehaviour
         rex.Warp(respawnPoint.position, respawnPoint.rotation);
         if (cameraFollow != null) cameraFollow.Snap();
         SpawnPoof(respawnPoint.position);
-        rex.SetVisible(true);
+        rex.SetVisible(true);          // re-enabling the model restarts the animator in Idle
+        if (katana != null) katana.SetActive(true);
         SetPatrollersFrozen(false);
         rex.ControlEnabled = true;
         busy = false;
@@ -125,53 +140,13 @@ public class GameManager : MonoBehaviour
 
     GameObject CreateLog(Vector3 position)
     {
-        GameObject log = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        log.name = "NinjutsuLog";
-        Destroy(log.GetComponent<Collider>());
-        log.transform.position = position + Vector3.up * 0.45f;
-        log.transform.rotation = Quaternion.Euler(0f, rex.transform.eulerAngles.y + 90f, 90f);
-        log.transform.localScale = new Vector3(0.9f, 0.8f, 0.9f);
-        if (logMaterial != null) log.GetComponent<Renderer>().sharedMaterial = logMaterial;
-        return log;
+        GameObject spawnedLog = Instantiate(logPrefab, position, Quaternion.identity);
+        return spawnedLog; 
     }
 
     public void SpawnPoof(Vector3 position)
     {
-        var go = new GameObject("Poof");
-        go.transform.position = position + Vector3.up * 0.8f;
-
-        var ps = go.AddComponent<ParticleSystem>();
-        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-
-        var main = ps.main;
-        main.duration = 0.5f;
-        main.loop = false;
-        main.startLifetime = 0.8f;
-        main.startSpeed = 2.5f;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 1.3f);
-        main.startColor = new Color(0.92f, 0.92f, 0.96f, 0.85f);
-        main.gravityModifier = -0.05f;
-        main.stopAction = ParticleSystemStopAction.Destroy;
-
-        var emission = ps.emission;
-        emission.rateOverTime = 0f;
-        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 28) });
-
-        var shape = ps.shape;
-        shape.shapeType = ParticleSystemShapeType.Sphere;
-        shape.radius = 0.45f;
-
-        var col = ps.colorOverLifetime;
-        col.enabled = true;
-        var grad = new Gradient();
-        grad.SetKeys(
-            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-            new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
-        col.color = grad;
-
-        var rend = go.GetComponent<ParticleSystemRenderer>();
-        if (poofMaterial != null) rend.sharedMaterial = poofMaterial;
-
-        ps.Play();
+        if (poofPrefab != null)
+            Instantiate(poofPrefab, position, startPoint.transform.rotation);
     }
 }

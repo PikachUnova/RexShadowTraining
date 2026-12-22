@@ -24179,8 +24179,11 @@ MonoBehaviour:
   startPoint: {fileID: 1265083149}
   messageText: {fileID: 1144966691}
   logMaterial: {fileID: 2100000, guid: 9ca25589a43834b769edb2ad15188213, type: 2}
-  poofMaterial: {fileID: 2100000, guid: cd779e10bf8724240bf7501442fc7f54, type: 2}
+  logPrefab: {fileID: 4716355786293496256, guid: 6657eb2ae60ac446097691b1c49f6b1c, type: 3}
   logDuration: 1.6
+  scaredTime: 0.9
+  poofPrefab: {fileID: 776128565913752535, guid: 41d7709b16458420e80a2351dbc65207, type: 3}
+  sealTime: 0.7
 --- !u!4 &1172479678
 Transform:
   m_ObjectHideFlags: 0
@@ -43675,15 +43678,11 @@ PrefabInstance:
     - target: {fileID: 377363080623187135, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
       propertyPath: animator
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 1824685503}
     - target: {fileID: 377363080623187135, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
       propertyPath: cameraTransform
       value: 
       objectReference: {fileID: 330585546}
-    - target: {fileID: 625863850259250965, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 1163533833299360579, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 4
@@ -43724,14 +43723,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3188008048635603906, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3190114994555035477, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 6035450899444297761, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
       propertyPath: m_Name
       value: Player
@@ -43740,10 +43731,6 @@ PrefabInstance:
       propertyPath: animator
       value: 
       objectReference: {fileID: 1824685503}
-    - target: {fileID: 7934156231524868082, guid: 4f9b9af07e77a4b03a8c06ecc5af051a, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

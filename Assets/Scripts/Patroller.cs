@@ -223,6 +223,8 @@ public class Patroller : MonoBehaviour
         {
             animator.SetFloat("Speed", 0f);
             animator.SetTrigger("Defeated");
+            int blinkLayer = animator.GetLayerIndex("Blink");   // knocked out: eyes stay shut
+            if (blinkLayer >= 0) animator.SetLayerWeight(blinkLayer, 0f);
         }
         if (agent != null && agent.enabled) agent.enabled = false;
         if (coneRenderer != null) coneRenderer.enabled = false;

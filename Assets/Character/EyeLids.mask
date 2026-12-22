@@ -1,0 +1,225 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: EyeLids
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: Claw.003
+    m_Weight: 0
+  - m_Path: Claw.004
+    m_Weight: 0
+  - m_Path: Claw.005
+    m_Weight: 0
+  - m_Path: Claw.006
+    m_Weight: 0
+  - m_Path: Eyes
+    m_Weight: 0
+  - m_Path: FootClaw
+    m_Weight: 0
+  - m_Path: FootClaw.001
+    m_Weight: 0
+  - m_Path: Rex
+    m_Weight: 0
+  - m_Path: RexArmature
+    m_Weight: 0
+  - m_Path: RexArmature/Root
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Back
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/LowerJaw
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/LowerJaw/LowerTeeth
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/LowerJaw/Tongue
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/LowerEyeLid_L
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/LowerEyeLid_L/EyelidL1
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/LowerEyeLid_R
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/LowerEyeLid_R/EyelidL2
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperEyeLid_L
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperEyeLid_L/EyelidU1
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperEyeLid_R
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperEyeLid_R/EyelidU2
+    m_Weight: 1
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperTeeth
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperTeeth1
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperTeeth2
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UpperTeeth3
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UTeeth
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Neck/Head/UpperJaw/UTeeth.001
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/IndexFinger1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/IndexFinger1_L/IndexFinger2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/IndexFinger1_L/IndexFinger2_L/IndexFinger3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/MiddleFinger1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/MiddleFinger1_L/MiddleFinger2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/MiddleFinger1_L/MiddleFinger2_L/MiddleFinger3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/RingFinger1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/RingFinger1_L/RingFinger2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/RingFinger1_L/RingFinger2_L/RingFinger3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/Thumb1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/Thumb1_L/Thumb2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_L/Arm_L/ForeArm_L/Hand_L/Thumb1_L/Thumb2_L/Thumb3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/IndexFinger1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/IndexFinger1_R/IndexFinger2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/IndexFinger1_R/IndexFinger2_R/IndexFinger3_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/MiddleFinger1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/MiddleFinger1_R/MiddleFinger2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/MiddleFinger1_R/MiddleFinger2_R/MiddleFinger3_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/RingFinger1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/RingFinger1_R/RingFinger2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/RingFinger1_R/RingFinger2_R/RingFinger3_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/Thumb1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/Thumb1_R/Thumb2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Chest/Shoulder_R/Arm_R/ForeArm_R/Hand_R/Thumb1_R/Thumb2_R/Thumb3_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Spine/Front
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail Spikes
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail4
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail4/Tail Spikes.001
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail4/Tail5
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail4/Tail5/Tail Spikes.002
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail4/Tail5/Tail6
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Tail/Tail1/Tail2/Tail3/Tail4/Tail5/Tail6/Tail7
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/Heel_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/IndexToe1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/IndexToe1_L/IndexToe2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/IndexToe1_L/IndexToe2_L/IndexToe3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/MiddleToe1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/MiddleToe1_L/MiddleToe2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/MiddleToe1_L/MiddleToe2_L/MiddleToe3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/RingToe1_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/RingToe1_L/RingToe2_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_L/Leg_L/Foot_L/RingToe1_L/RingToe2_L/RingToe3_L
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/Heel_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/IndexToe1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/IndexToe1_R/IndexToe2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/IndexToe1_R/IndexToe2_R/IndexToe3_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/MiddleToe1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/MiddleToe1_R/MiddleToe2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/MiddleToe1_R/MiddleToe2_R/MiddleToe3_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/RingToe1_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/RingToe1_R/RingToe2_R
+    m_Weight: 0
+  - m_Path: RexArmature/Root/Hips/Thigh_R/Leg_R/Foot_R/RingToe1_R/RingToe2_R/RingToe3_R
+    m_Weight: 0
+  - m_Path: KatanaPivot
+    m_Weight: 0
+  - m_Path: KatanaPivot/Katana
+    m_Weight: 0

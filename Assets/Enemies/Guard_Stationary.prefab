@@ -188,6 +188,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7639790332219259249}
     m_Modifications:
+    - target: {fileID: -9187842175031374690, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.14999998
@@ -244,25 +248,33 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -6561835304770070455, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: -3630764916761632419, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 191446799929008680, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
       propertyPath: m_Name
       value: DinoModel
       objectReference: {fileID: 0}
+    - target: {fileID: 2635777088372305118, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3012991375121687430, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7633055629221777265, guid: 6166f8143552a4f4490e45b7a8b524e0, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:

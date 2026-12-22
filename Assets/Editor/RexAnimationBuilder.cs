@@ -21,7 +21,19 @@ public static class RexAnimationBuilder
     const string PlayerPrefabPath = "Assets/Character/Player.prefab";
     const string GuardPrefabPath = "Assets/Enemies/Guard_Patrol.prefab";
 
-    enum Kind { Idle, Walk, Sneak, Attack, Defeat }
+    // How far the arms hang out from the T-pose, in degrees below horizontal. Measured against the body mesh:
+    // 55+ touches the wide belly, 40-45 leaves about 4-6 cm of air.
+    const float RestLower = 44f;
+
+    // The eyelid bones sit closed in the bind pose, so the Blink layer opens them and blinks back to the bind pose.
+    const float EyeOpenUpper = 75f;
+    const float EyeOpenLower = 22f;
+    static readonly string[] LidNames = { "UpperEyeLid_L", "UpperEyeLid_R", "LowerEyeLid_L", "LowerEyeLid_R" };
+
+    // Prone pose found by SolveDefeat so the head and hands rest on the floor instead of sinking into it.
+    static float dfYaw = 40f, dfTilt = 40f, dfFore = 20f, dfNeck = -20f;
+
+    enum Kind { Idle, Walk, Sneak, Attack, Defeat, Scared, Ninjutsu }
 
     static readonly string[] FingerNames =
     {
@@ -76,15 +88,22 @@ public static class RexAnimationBuilder
             var rexWalk = Bake(rexModel, RexFolder + "/Rex_Walk.anim", Kind.Walk, 0.65f, 30f, 42f, true, 24, true);
             var rexSneak = Bake(rexModel, RexFolder + "/Rex_Sneak.anim", Kind.Sneak, 1.0f, 10f, 22f, true, 24, true);
             var rexAttack = Bake(rexModel, RexFolder + "/Rex_Attack.anim", Kind.Attack, 0.6f, 0f, 0f, false, 36, true);
+            var rexScared = Bake(rexModel, RexFolder + "/Rex_Scared.anim", Kind.Scared, 0.9f, 0f, 0f, false, 36, true);
+            var rexSeal = Bake(rexModel, RexFolder + "/Rex_Ninjutsu.anim", Kind.Ninjutsu, 0.8f, 0f, 0f, true, 24, false);
             var mask = BuildUpperBodyMask(rexModel);
-            SetupRexController(rexIdle, rexWalk, rexSneak, rexAttack, mask);
+            var rexBlink = BakeBlink(rexModel, RexFolder + "/Rex_Blink.anim");
+            var rexEyes = BuildEyeMask(rexModel, "Assets/Character/EyeLids.mask");
+            SetupRexController(rexIdle, rexWalk, rexSneak, rexAttack, rexScared, rexSeal, mask, rexBlink, rexEyes);
             ComputeKatanaOffset(rexModel, out katanaPos, out katanaRot);
 
             // ----- guards -----
             var dinoIdle = Bake(dinoModel, DinoFolder + "/Dino_Idle.anim", Kind.Idle, 2.6f, 0f, 0f, true, 24, false);
             var dinoWalk = Bake(dinoModel, DinoFolder + "/Dino_Walk.anim", Kind.Walk, 0.9f, 26f, 36f, true, 24, false);
+            SolveDefeat(dinoModel);
             var dinoDefeat = Bake(dinoModel, DinoFolder + "/Dino_Defeat.anim", Kind.Defeat, 1.2f, 0f, 0f, false, 36, false);
-            SetupDinoController(dinoIdle, dinoWalk, dinoDefeat);
+            var dinoBlink = BakeBlink(dinoModel, DinoFolder + "/Dino_Blink.anim");
+            var dinoEyes = BuildEyeMask(dinoModel, "Assets/Enemies/EyeLids.mask");
+            SetupDinoController(dinoIdle, dinoWalk, dinoDefeat, dinoBlink, dinoEyes);
         }
         finally
         {
@@ -122,6 +141,9 @@ public static class RexAnimationBuilder
         public readonly Vector3 right, up, forward;
         public readonly Vector3 hipsBaseWorld;
         readonly float baseLow;
+        readonly Dictionary<string, Transform> lid = new Dictionary<string, Transform>();
+        readonly Dictionary<Transform, Vector3> baseWorldPos = new Dictionary<Transform, Vector3>();
+        Vector3 lidAxisL, lidAxisR;
 
         public Rig(Transform model)
         {
@@ -138,12 +160,24 @@ public static class RexAnimationBuilder
                 basePos[t] = t.localPosition;
                 baseRot[t] = t.localRotation;
                 baseWorldRot[t] = t.rotation;
+                baseWorldPos[t] = t.position;
             }
             foreach (var n in FootPoints)
             {
                 var t = FindDeep(model, n);
                 if (t != null) feet.Add(t);
             }
+            foreach (var ln in LidNames)
+            {
+                var lt = FindDeep(model, ln);
+                if (lt == null) continue;
+                lid[ln] = lt;
+                basePos[lt] = lt.localPosition;
+                baseRot[lt] = lt.localRotation;
+                baseWorldRot[lt] = lt.rotation;
+            }
+            if (lid.ContainsKey("UpperEyeLid_L")) lidAxisL = lid["UpperEyeLid_L"].right;
+            if (lid.ContainsKey("UpperEyeLid_R")) lidAxisR = lid["UpperEyeLid_R"].right;
             hipsBaseWorld = bone["Hips"].position;
             baseLow = Low();
         }
@@ -171,6 +205,41 @@ public static class RexAnimationBuilder
             t.localRotation = t.localRotation * Quaternion.AngleAxis(degrees, local);
         }
 
+        public Quaternion LidRot(string n)
+        {
+            Transform t;
+            return lid.TryGetValue(n, out t) ? t.localRotation : Quaternion.identity;
+        }
+
+        /// <summary>0 = closed (bind pose), 1 = fully open. Both lids rotate about the upper lid's hinge axis.</summary>
+        public void Eyes(float open)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                string s = side == 0 ? "_L" : "_R";
+                Vector3 axis = side == 0 ? lidAxisL : lidAxisR;
+                HingeAny("UpperEyeLid" + s, axis, -EyeOpenUpper * open);
+                HingeAny("LowerEyeLid" + s, axis, EyeOpenLower * open);
+            }
+        }
+
+        /// <summary>Axis (bind pose, world space) that folds the thumb toward the palm.</summary>
+        public Vector3 ThumbAxis(string sfx)
+        {
+            Transform a, b;
+            if (!bone.TryGetValue("Thumb1" + sfx, out a) || !bone.TryGetValue("Thumb3" + sfx, out b)) return forward;
+            Vector3 d = (baseWorldPos[b] - baseWorldPos[a]).normalized;
+            return Vector3.Cross(d, Vector3.down);
+        }
+
+        public void HingeAny(string name, Vector3 bindWorldAxis, float degrees)
+        {
+            Transform t;
+            if (!bone.TryGetValue(name, out t) && !lid.TryGetValue(name, out t)) return;
+            Vector3 local = Quaternion.Inverse(baseWorldRot[t]) * bindWorldAxis;
+            t.localRotation = t.localRotation * Quaternion.AngleAxis(degrees, local);
+        }
+
         float Low()
         {
             float low = float.MaxValue;
@@ -185,6 +254,188 @@ public static class RexAnimationBuilder
             if (!bone.TryGetValue("Hips", out hips)) return;
             hips.position += Vector3.up * ((baseLow - Low()) + extraUp);
         }
+    }
+
+    // ============================ mesh ground probe ==================================
+
+    /// <summary>Skins the body meshes by hand so we can find the lowest point of the head, the arms and everything else.</summary>
+    class Probe
+    {
+        class Part
+        {
+            public Vector3[] verts; public BoneWeight[] bw; public Matrix4x4[] bind; public Transform[] bones; public byte[] group;
+        }
+
+        readonly List<Part> parts = new List<Part>();
+
+        public Probe(Transform model)
+        {
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh;
+                if (mesh == null) continue;
+                var p = new Part { verts = mesh.vertices, bw = mesh.boneWeights, bind = mesh.bindposes, bones = smr.bones };
+                p.group = new byte[p.verts.Length];
+                for (int i = 0; i < p.verts.Length; i++)
+                {
+                    var b = p.bones[p.bw[i].boneIndex0];
+                    string n = b != null ? b.name : "";
+                    byte g = 2;
+                    if (n.Contains("Head") || n.Contains("Jaw") || n.Contains("Eye")) g = 0;
+                    else if (!n.Contains("Toe") && (n.Contains("Arm") || n.Contains("Hand") || n.Contains("Finger") || n.Contains("Thumb") || n.Contains("Shoulder"))) g = 1;
+                    p.group[i] = g;
+                }
+                parts.Add(p);
+            }
+        }
+
+        static float Y(Matrix4x4 m, Vector3 v) { return m.m10 * v.x + m.m11 * v.y + m.m12 * v.z + m.m13; }
+
+        /// <summary>Lowest world Y of [head, arms/hands, everything else].</summary>
+        public float[] MinY()
+        {
+            var min = new float[] { float.MaxValue, float.MaxValue, float.MaxValue };
+            foreach (var p in parts)
+            {
+                var bm = new Matrix4x4[p.bones.Length];
+                for (int i = 0; i < bm.Length; i++)
+                    bm[i] = p.bones[i] != null ? p.bones[i].localToWorldMatrix * p.bind[i] : Matrix4x4.identity;
+                for (int v = 0; v < p.verts.Length; v++)
+                {
+                    var w = p.bw[v];
+                    float y = w.weight0 * Y(bm[w.boneIndex0], p.verts[v]);
+                    if (w.weight1 > 0f) y += w.weight1 * Y(bm[w.boneIndex1], p.verts[v]);
+                    if (w.weight2 > 0f) y += w.weight2 * Y(bm[w.boneIndex2], p.verts[v]);
+                    if (w.weight3 > 0f) y += w.weight3 * Y(bm[w.boneIndex3], p.verts[v]);
+                    int g = p.group[v];
+                    if (y < min[g]) min[g] = y;
+                }
+            }
+            return min;
+        }
+    }
+
+    /// <summary>Moves the hips up or down so the lowest point of the whole mesh just touches the floor.</summary>
+    static void GroundMesh(Rig r, Probe probe, float clearance)
+    {
+        var m = probe.MinY();
+        float low = Mathf.Min(m[0], Mathf.Min(m[1], m[2]));
+        r.bone["Hips"].position += Vector3.up * (clearance - low);
+    }
+
+    /// <summary>Searches the prone arm/head angles so the head and both hands rest on the floor at the end of the fall.</summary>
+    static void SolveDefeat(Transform model)
+    {
+        var rig = new Rig(model);
+        var probe = new Probe(model);
+        float best = float.MaxValue;
+        float bYaw = dfYaw, bTilt = dfTilt, bFore = dfFore, bNeck = dfNeck;
+        foreach (float yaw in new float[] { 20f, 40f, 60f, 80f })
+        foreach (float tilt in new float[] { 0f, 20f, 40f, 60f, 80f })
+        foreach (float fore in new float[] { -30f, -10f, 10f, 30f, 50f, 70f })
+        foreach (float neck in new float[] { -40f, -20f, 0f, 20f, 40f })
+        {
+            dfYaw = yaw; dfTilt = tilt; dfFore = fore; dfNeck = neck;
+            rig.Restore();
+            PoseDefeat(rig, 1f);
+            GroundMesh(rig, probe, 0.005f);
+            var m = probe.MinY();
+            float low = Mathf.Min(m[0], Mathf.Min(m[1], m[2]));
+            // head and hands should both be resting (within a hair of the lowest point), arms angled forward like a natural sprawl
+            float cost = (m[0] - low) + (m[1] - low) + 0.0004f * Mathf.Abs(yaw - 45f);
+            if (cost < best) { best = cost; bYaw = yaw; bTilt = tilt; bFore = fore; bNeck = neck; }
+        }
+        rig.Restore();
+        dfYaw = bYaw; dfTilt = bTilt; dfFore = bFore; dfNeck = bNeck;
+        Debug.Log("Defeat pose solved: armYaw=" + bYaw + " armTilt=" + bTilt + " forearmTilt=" + bFore + " neck=" + bNeck + " (cost " + best.ToString("F3") + ")");
+    }
+
+    // ================================== blinking =====================================
+
+    static AnimationClip BakeBlink(Transform model, string assetPath)
+    {
+        const float length = 4.2f;
+        const int frames = 126;
+        var rig = new Rig(model);
+        var rots = new Dictionary<string, Quaternion[]>();
+        foreach (var n in LidNames) rots[n] = new Quaternion[frames + 1];
+        float[] centers = { 1.9f, 3.5f, 3.78f };   // one single blink, then a quick double blink
+        for (int i = 0; i <= frames; i++)
+        {
+            rig.Restore();
+            float t = length * i / frames;
+            float closed = 0f;
+            foreach (float c in centers) closed = Mathf.Max(closed, Mathf.Clamp01((0.11f - Mathf.Abs(t - c)) / 0.05f));
+            rig.Eyes(1f - closed);
+            foreach (var n in LidNames) rots[n][i] = rig.LidRot(n);
+        }
+        rig.Restore();
+
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
+        if (clip != null)
+        {
+            foreach (var b in AnimationUtility.GetCurveBindings(clip)) AnimationUtility.SetEditorCurve(clip, b, null);
+        }
+        else
+        {
+            clip = new AnimationClip { frameRate = 30f, name = System.IO.Path.GetFileNameWithoutExtension(assetPath) };
+            AssetDatabase.CreateAsset(clip, assetPath);
+        }
+        foreach (var n in LidNames)
+        {
+            var tr = FindDeep(model, n);
+            if (tr == null) continue;
+            string path = AnimationUtility.CalculateTransformPath(tr, model);
+            var q = rots[n];
+            SetCurves(clip, path, "m_LocalRotation", length, frames, i => q[i].x, i => q[i].y, i => q[i].z, i => q[i].w);
+        }
+        clip.EnsureQuaternionContinuity();
+        var settings = AnimationUtility.GetAnimationClipSettings(clip);
+        settings.loopTime = true;
+        AnimationUtility.SetAnimationClipSettings(clip, settings);
+        EditorUtility.SetDirty(clip);
+        return clip;
+    }
+
+    static AvatarMask BuildEyeMask(Transform model, string maskPath)
+    {
+        var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(maskPath);
+        if (mask == null)
+        {
+            mask = new AvatarMask();
+            AssetDatabase.CreateAsset(mask, maskPath);
+        }
+        var lids = new List<Transform>();
+        foreach (var n in LidNames) { var t = FindDeep(model, n); if (t != null) lids.Add(t); }
+        var all = model.GetComponentsInChildren<Transform>(true);
+        mask.transformCount = all.Length;
+        for (int i = 0; i < all.Length; i++)
+        {
+            string path = all[i] == model ? "" : AnimationUtility.CalculateTransformPath(all[i], model);
+            mask.SetTransformPath(i, path);
+            bool active = false;
+            if (all[i] != model) foreach (var l in lids) if (IsUnder(all[i], l, model)) { active = true; break; }
+            mask.SetTransformActive(i, active);
+        }
+        EditorUtility.SetDirty(mask);
+        return mask;
+    }
+
+    static void AddBlinkLayer(AnimatorController ctrl, AnimationClip blink, AvatarMask eyeMask)
+    {
+        for (int i = ctrl.layers.Length - 1; i >= 1; i--)
+            if (ctrl.layers[i].name == "Blink") ctrl.RemoveLayer(i);
+        ctrl.AddLayer("Blink");
+        var layers = ctrl.layers;
+        int idx = layers.Length - 1;
+        layers[idx].defaultWeight = 1f;
+        layers[idx].blendingMode = AnimatorLayerBlendingMode.Override;
+        layers[idx].avatarMask = eyeMask;
+        ctrl.layers = layers;
+        var sm = ctrl.layers[idx].stateMachine;
+        var st = sm.AddState("Blink");
+        st.motion = blink;
+        sm.defaultState = st;
     }
 
     // ================================== poses ========================================
@@ -223,6 +474,12 @@ public static class RexAnimationBuilder
                 break;
             case Kind.Defeat:
                 PoseDefeat(r, t);
+                break;
+            case Kind.Scared:
+                PoseScared(r, t);
+                break;
+            case Kind.Ninjutsu:
+                PoseNinjutsu(r, t);
                 break;
         }
     }
@@ -266,33 +523,54 @@ public static class RexAnimationBuilder
     }
 
     /// <summary>Same as Arms, plus a wrist rotation (degrees about the lateral axis) on the katana hand.</summary>
-    static void ArmsW(Rig r, float swingL, float elbowL, float swingR, float elbowR, bool grip, float lower, float wristL)
+static void ArmsW(Rig r, float swingL, float elbowL, float swingR, float elbowR, bool grip, float lower, float wristL,
+                      float relaxedCurl = 0.55f, float yaw = 0f, float tilt = 0f, float foreTilt = 0f)
     {
+        lower = RestLower + (lower - 78f);   // arms hang out and down, clear of the wide belly and thighs
         for (int side = 0; side < 2; side++)
         {
             string s = side == 0 ? "_L" : "_R";
             float sgn = side == 0 ? -1f : 1f;       // lowering/curling direction about the forward axis
             float swing = side == 0 ? swingL : swingR;
             float elbow = side == 0 ? elbowL : elbowR;
-            float c = (grip && side == 0) ? 1f : 0.55f;
+            float c = (grip && side == 0) ? 1f : relaxedCurl;
 
             r.Rot("Arm" + s, r.forward, sgn * lower);
             r.Rot("Arm" + s, -r.right, swing);
-            r.Rot("ForeArm" + s, -r.right, elbow);
-            if (side == 0 && Mathf.Abs(wristL) > 0.01f) r.Rot("Hand" + s, -r.right, wristL);
-
-            Vector3 curlAxis = sgn * r.forward;
-            string[] fingers = { "IndexFinger", "MiddleFinger", "RingFinger" };
-            foreach (var f in fingers)
+            if (Mathf.Abs(yaw) > 0.01f) r.Rot("Arm" + s, r.up, sgn * yaw);                 // sweep the arm forward (prone pose)
+            if (Mathf.Abs(tilt) > 0.01f)
             {
-                r.Hinge(f + "1" + s, curlAxis, 72f * c);
-                r.Hinge(f + "2" + s, curlAxis, 88f * c);
-                r.Hinge(f + "3" + s, curlAxis, 62f * c);
+                Vector3 d = (r.bone["ForeArm" + s].position - r.bone["Arm" + s].position).normalized;
+                r.Rot("Arm" + s, Vector3.Cross(d, Vector3.down), tilt);                     // toward the ground
             }
-            r.Hinge("Thumb1" + s, curlAxis, 18f * c);
-            r.Hinge("Thumb2" + s, curlAxis, 30f * c);
-            r.Hinge("Thumb3" + s, curlAxis, 30f * c);
+            r.Rot("ForeArm" + s, -r.right, elbow);
+            if (Mathf.Abs(foreTilt) > 0.01f)
+            {
+                Vector3 d2 = (r.bone["Hand" + s].position - r.bone["ForeArm" + s].position).normalized;
+                r.Rot("ForeArm" + s, Vector3.Cross(d2, Vector3.down), foreTilt);
+            }
+            if (side == 0 && Mathf.Abs(wristL) > 0.01f) r.Rot("Hand" + s, -r.right, wristL);
+            Fingers(r, s, sgn, c, c, c, c);
         }
+    }
+
+    /// <summary>Curl scale per finger: 0 = straight, 1 = fully closed around the katana grip.</summary>
+static void Fingers(Rig r, string s, float sgn, float cIndex, float cMiddle, float cRing, float cThumb)
+    {
+        Vector3 curlAxis = sgn * r.forward;
+        string[] names = { "IndexFinger", "MiddleFinger", "RingFinger" };
+        float[] cs = { cIndex, cMiddle, cRing };
+        for (int i = 0; i < 3; i++)
+        {
+            r.Hinge(names[i] + "1" + s, curlAxis, 72f * cs[i]);
+            r.Hinge(names[i] + "2" + s, curlAxis, 88f * cs[i]);
+            r.Hinge(names[i] + "3" + s, curlAxis, 62f * cs[i]);
+        }
+        // the thumb bones are oriented differently from the fingers, so fold them about their own axis toward the palm
+        Vector3 thumbAxis = r.ThumbAxis(s);
+        r.HingeAny("Thumb1" + s, thumbAxis, 32f * cThumb);
+        r.HingeAny("Thumb2" + s, thumbAxis, 42f * cThumb);
+        r.HingeAny("Thumb3" + s, thumbAxis, 42f * cThumb);
     }
 
     /// <summary>Katana slash with the Hand_L arm: wind up behind, cut forward and down, recover.</summary>
@@ -346,12 +624,13 @@ static void PoseAttack(Rig r, float u)
     }
 
     /// <summary>Hit from behind: arch back, arms fly up, knees buckle, topple forward onto the floor.</summary>
-    static void PoseDefeat(Rig r, float u)
+static void PoseDefeat(Rig r, float u)
     {
         float hit = S(0f, 0.14f, u) * (1f - S(0.18f, 0.42f, u));
         float fall = S(0.16f, 0.78f, u);
         float theta = 90f * Mathf.Pow(fall, 1.4f);
         float buckle = S(0.08f, 0.4f, u);
+        float prone = S(0.5f, 0.92f, u);
 
         r.Rot("Hips", r.right, theta - 16f * hit);
         for (int side = 0; side < 2; side++)
@@ -362,14 +641,18 @@ static void PoseAttack(Rig r, float u)
         }
         r.Rot("Spine", r.right, -10f * hit);
         r.Rot("Chest", r.right, -18f * hit);
-        r.Rot("Neck", r.right, -14f * hit - 20f * fall);
+        r.Rot("Neck", r.right, -14f * hit + dfNeck * fall);
         r.Rot("Head", r.right, -10f * fall);
         r.Rot("Tail", r.right, -theta * 0.92f);
         for (int i = 0; i < TailBones.Length; i++)
             r.Rot(TailBones[i], r.up, 10f * Mathf.Sin(u * 9f - 0.5f * i) * (1f - fall));
 
-        float armUp = -85f * hit;
-        Arms(r, armUp, 16f + 30f * hit, armUp, 16f + 30f * hit, false, Mathf.Lerp(78f, 40f, hit));
+        // arms fly up when hit, then sprawl forward along the floor (angles solved against the body mesh)
+        float flail = 1f - prone;
+        float armUp = -85f * hit * flail;
+        float lowerParam = Mathf.Lerp(Mathf.Lerp(78f, 40f, hit), 34f, prone);
+        ArmsW(r, armUp, (16f + 30f * hit) * flail, armUp, (16f + 30f * hit) * flail, false, lowerParam, 0f, 0.35f,
+              dfYaw * prone, dfTilt * prone, dfFore * prone);
 
         var hips = r.bone["Hips"];
         Vector3 p = r.hipsBaseWorld;
@@ -377,6 +660,92 @@ static void PoseAttack(Rig r, float u)
         p.y = Mathf.Lerp(r.hipsBaseWorld.y, 0.2f, fall);
         hips.position = p;
     }
+
+static float Key(float u, float[] times, float[] vals)
+    {
+        for (int i = 1; i < times.Length; i++)
+            if (u <= times[i]) return Mathf.Lerp(vals[i - 1], vals[i], S(times[i - 1], times[i], u));
+        return vals[vals.Length - 1];
+    }
+
+    /// <summary>Spotted! Flinch, shiver, and whip the head left and right looking for the danger.</summary>
+    static void PoseScared(Rig r, float u)
+    {
+        float c = S(0f, 0.1f, u);
+        float[] tt = { 0f, 0.14f, 0.32f, 0.44f, 0.6f, 0.72f, 0.88f, 1f };
+        float[] yaw = { 0f, 0f, 55f, 55f, -55f, -55f, 18f, 0f };
+        float look = Key(u, tt, yaw);
+        float tremble = Mathf.Sin(u * 70f);
+
+        for (int side = 0; side < 2; side++)
+        {
+            string sfx = side == 0 ? "_L" : "_R";
+            float thigh = -20f * c;
+            float knee = 40f * c;
+            r.Rot("Thigh" + sfx, r.right, thigh);
+            r.Rot("Leg" + sfx, r.right, knee);
+            r.Rot("Foot" + sfx, r.right, -(thigh + knee) * 0.9f);
+        }
+        r.Rot("Hips", r.up, 2f * tremble * c);
+        r.Rot("Chest", r.right, -10f * c);
+        r.Rot("Chest", r.forward, 2.5f * tremble * c);
+        r.Rot("Chest", r.up, look * 0.2f);
+        r.Rot("Neck", r.right, 12f * c);
+        r.Rot("Neck", r.up, look * 0.35f);
+        r.Rot("Head", r.up, look * 0.55f);
+        r.Rot("Head", r.forward, 4f * Mathf.Sin(u * 50f) * c);
+        r.Rot("Tail", r.right, -15f * c);
+        for (int i = 0; i < TailBones.Length; i++)
+            r.Rot(TailBones[i], r.up, 6f * Mathf.Sin(u * 45f - 0.6f * i) * c);
+
+        // hands pulled up in front of the chest, katana held up defensively, free hand open and shaking
+        float swingL = Mathf.Lerp(0f, 35f, c);
+        float elbowL = Mathf.Lerp(40f, 85f, c);
+        float swingR = Mathf.Lerp(0f, 40f, c) + 3f * tremble * c;
+        float elbowR = Mathf.Lerp(16f, 100f, c);
+        float pitch = Mathf.Lerp(28f, 75f, c);
+        float wrist = pitch - 28f - (swingL + elbowL - 40f) - 10f * c;
+        ArmsW(r, swingL, elbowL, swingR, elbowR, true, 78f, wrist, 0.15f);
+    }
+
+    /// <summary>Ninja hand seal: both hands in front of the chest, index and middle fingers pointing up.</summary>
+    static void PoseNinjutsu(Rig r, float ph)
+    {
+        float sway = Mathf.Sin(ph);
+        for (int side = 0; side < 2; side++)
+        {
+            string sfx = side == 0 ? "_L" : "_R";
+            float thigh = -20f;
+            float knee = 38f;
+            r.Rot("Thigh" + sfx, r.right, thigh);
+            r.Rot("Leg" + sfx, r.right, knee);
+            r.Rot("Foot" + sfx, r.right, -(thigh + knee) * 0.9f);
+        }
+        r.Rot("Hips", r.up, 2f * sway);
+        r.Rot("Chest", r.right, 8f + 1.5f * sway);
+        r.Rot("Head", r.right, -6f);
+        r.Rot("Tail", r.right, 8f);
+        for (int i = 0; i < TailBones.Length; i++)
+            r.Rot(TailBones[i], r.up, 3f * Mathf.Sin(ph - 0.5f * i));
+        SealArms(r, 42f, 80f, 0f, 140f, 60f);   // upper arms forward, forearms turned in at the chest, fingers up (searched against the body mesh)
+    }
+
+    static void SealArms(Rig r, float lower, float swing, float elbow, float yawIn, float wrist)
+    {
+        for (int side = 0; side < 2; side++)
+        {
+            string s = side == 0 ? "_L" : "_R";
+            float sgn = side == 0 ? -1f : 1f;
+            r.Rot("Arm" + s, r.forward, sgn * lower);
+            r.Rot("Arm" + s, -r.right, swing);
+            r.Rot("ForeArm" + s, -r.right, elbow);
+            r.Rot("ForeArm" + s, r.up, sgn * yawIn);          // bring the forearms together at the middle
+            Vector3 d = (r.bone["Hand" + s].position - r.bone["ForeArm" + s].position).normalized;
+            r.Rot("Hand" + s, Vector3.Cross(d, Vector3.up), wrist);   // fingers point up
+            Fingers(r, s, sgn, 0f, 0f, 1f, 1f);
+        }
+    }
+
 
     // ================================== katana grip ==================================
 
@@ -436,6 +805,7 @@ static void PoseAttack(Rig r, float u)
         var rots = new Dictionary<string, Quaternion[]>();
         foreach (var n in rig.bone.Keys) rots[n] = new Quaternion[frames + 1];
         var hipsPos = new Vector3[frames + 1];
+        Probe probe = kind == Kind.Defeat ? new Probe(model) : null;
 
         for (int i = 0; i <= frames; i++)
         {
@@ -453,7 +823,8 @@ static void PoseAttack(Rig r, float u)
                 t = i / (float)frames;
             }
             Pose(rig, kind, t, A, K, grip);
-            if (kind != Kind.Defeat) rig.Ground(breathe);
+            if (kind == Kind.Defeat) GroundMesh(rig, probe, 0.005f);   // nothing may sink below the floor
+            else rig.Ground(breathe);
 
             foreach (var kv in rig.bone) rots[kv.Key][i] = kv.Value.localRotation;
             hipsPos[i] = rig.bone["Hips"].localPosition;
@@ -549,7 +920,8 @@ static void PoseAttack(Rig r, float u)
     }
 
     static AnimatorController SetupRexController(AnimationClip idle, AnimationClip walk, AnimationClip sneak,
-                                                 AnimationClip attack, AvatarMask upperBody)
+                                                 AnimationClip attack, AnimationClip scared, AnimationClip seal, AvatarMask upperBody,
+                                                 AnimationClip blink, AvatarMask eyeMask)
     {
         var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(RexControllerPath)
                    ?? AnimatorController.CreateAnimatorControllerAtPath(RexControllerPath);
@@ -571,6 +943,23 @@ static void PoseAttack(Rig r, float u)
         Link(sWalk, sSneak, Cond.On("Sneaking"));
         Link(sSneak, sIdle, Cond.Less("Speed", 0.1f));
         Link(sSneak, sWalk, Cond.Off("Sneaking"));
+
+        // spotted: startled look-around, then the ninjutsu hand seal (held until the model is hidden for the log trick)
+        EnsureParam(ctrl, "Caught", AnimatorControllerParameterType.Trigger);
+        var sScared = GetOrAddState(sm, "Scared");
+        var sSeal = GetOrAddState(sm, "Ninjutsu");
+        sScared.motion = scared; sSeal.motion = seal;
+        var anyScared = sm.AddAnyStateTransition(sScared);
+        anyScared.hasExitTime = false;
+        anyScared.hasFixedDuration = true;
+        anyScared.duration = 0.08f;
+        anyScared.canTransitionToSelf = false;
+        anyScared.AddCondition(AnimatorConditionMode.If, 0f, "Caught");
+        var toSeal = sScared.AddTransition(sSeal);
+        toSeal.hasExitTime = true;
+        toSeal.exitTime = 0.97f;
+        toSeal.hasFixedDuration = true;
+        toSeal.duration = 0.1f;
 
         // upper-body layer for the katana swing: legs keep walking underneath
         for (int i = ctrl.layers.Length - 1; i >= 1; i--) ctrl.RemoveLayer(i);
@@ -599,11 +988,13 @@ static void PoseAttack(Rig r, float u)
         back.hasFixedDuration = true;
         back.duration = 0.1f;
 
+        AddBlinkLayer(ctrl, blink, eyeMask);
+
         EditorUtility.SetDirty(ctrl);
         return ctrl;
     }
 
-    static AnimatorController SetupDinoController(AnimationClip idle, AnimationClip walk, AnimationClip defeat)
+    static AnimatorController SetupDinoController(AnimationClip idle, AnimationClip walk, AnimationClip defeat, AnimationClip blink, AvatarMask eyeMask)
     {
         var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(DinoControllerPath)
                    ?? AnimatorController.CreateAnimatorControllerAtPath(DinoControllerPath);
@@ -627,6 +1018,8 @@ static void PoseAttack(Rig r, float u)
         any.duration = 0.08f;
         any.canTransitionToSelf = false;
         any.AddCondition(AnimatorConditionMode.If, 0f, "Defeated");
+
+        AddBlinkLayer(ctrl, blink, eyeMask);
 
         EditorUtility.SetDirty(ctrl);
         return ctrl;

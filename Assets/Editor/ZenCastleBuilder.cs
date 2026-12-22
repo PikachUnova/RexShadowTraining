@@ -135,8 +135,6 @@ public static class ZenCastleBuilder
         gm.cameraFollow = cam.GetComponent<CameraFollow>();
         gm.startPoint = start.transform;
         gm.messageText = msgText;
-        gm.logMaterial = matLog;
-        gm.poofMaterial = matPoof;
 
         RexAnimationBuilder.BakeAndAssign();
 
