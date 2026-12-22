@@ -33,6 +33,9 @@ public static class RexAnimationBuilder
     // Prone pose found by SolveDefeat so the head and hands rest on the floor instead of sinking into it.
     static float dfYaw = 40f, dfTilt = 40f, dfFore = 20f, dfNeck = -20f;
 
+    // Ninjutsu seal arm angles (see SolveSeal): elbows out from the body, forearms up, hands together in front of the face.
+    static float sealLower = 18f, sealSwing = 62f, sealElbow = -10f, sealForeUp = 49f, sealYaw = 50f, sealWrist = 65f, sealUpperYaw = 69f;
+
     enum Kind { Idle, Walk, Sneak, Attack, Defeat, Scared, Ninjutsu }
 
     static readonly string[] FingerNames =
@@ -727,10 +730,10 @@ static float Key(float u, float[] times, float[] vals)
         r.Rot("Tail", r.right, 8f);
         for (int i = 0; i < TailBones.Length; i++)
             r.Rot(TailBones[i], r.up, 3f * Mathf.Sin(ph - 0.5f * i));
-        SealArms(r, 42f, 80f, 0f, 140f, 60f);   // upper arms forward, forearms turned in at the chest, fingers up (searched against the body mesh)
+        SealArms(r, sealLower, sealSwing, sealElbow, sealForeUp, sealYaw, sealWrist, sealUpperYaw);   // angles searched against the body mesh (SolveSeal)
     }
 
-    static void SealArms(Rig r, float lower, float swing, float elbow, float yawIn, float wrist)
+static void SealArms(Rig r, float lower, float swing, float elbow, float foreUp, float yawIn, float wrist, float upperYaw)
     {
         for (int side = 0; side < 2; side++)
         {
@@ -738,12 +741,123 @@ static float Key(float u, float[] times, float[] vals)
             float sgn = side == 0 ? -1f : 1f;
             r.Rot("Arm" + s, r.forward, sgn * lower);
             r.Rot("Arm" + s, -r.right, swing);
+            r.Rot("Arm" + s, r.up, sgn * upperYaw);          // angle the whole arm in toward the middle
             r.Rot("ForeArm" + s, -r.right, elbow);
+            r.Rot("ForeArm" + s, r.forward, -sgn * foreUp);   // raise the forearm up beside the head
             r.Rot("ForeArm" + s, r.up, sgn * yawIn);          // bring the forearms together at the middle
             Vector3 d = (r.bone["Hand" + s].position - r.bone["ForeArm" + s].position).normalized;
             r.Rot("Hand" + s, Vector3.Cross(d, Vector3.up), wrist);   // fingers point up
             Fingers(r, s, sgn, 0f, 0f, 1f, 1f);
         }
+    }
+
+    /// <summary>Skins a thin sample of the forearm/hand vertices and of the head/torso vertices to measure how close the hands come to the body.</summary>
+    class SealProbe
+    {
+        class Sel { public Vector3[] v; public BoneWeight[] w; public Matrix4x4[] bind; public Transform[] bones; public List<int> limb = new List<int>(); public List<int> core = new List<int>(); }
+        readonly List<Sel> sels = new List<Sel>();
+
+        public SealProbe(Transform model)
+        {
+            int nl = 0, nc = 0;
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh;
+                if (mesh == null) continue;
+                var sel = new Sel { v = mesh.vertices, w = mesh.boneWeights, bind = mesh.bindposes, bones = smr.bones };
+                for (int i = 0; i < sel.v.Length; i++)
+                {
+                    var b = sel.bones[sel.w[i].boneIndex0];
+                    string n = b != null ? b.name : "";
+                    bool limb = n.Contains("ForeArm") || n.Contains("Hand") || n.Contains("Finger") || n.Contains("Thumb");
+                    bool core = !limb && (n.Contains("Head") || n.Contains("Jaw") || n.Contains("Neck") || n.Contains("Chest") || n.Contains("Spine") || n.Contains("Hips"));
+                    if (limb && (nl++ % 10) == 0) sel.limb.Add(i);
+                    else if (core && (nc++ % 12) == 0) sel.core.Add(i);
+                }
+                sels.Add(sel);
+            }
+        }
+
+        static Vector3 Skin(Sel s, Matrix4x4[] bm, int i)
+        {
+            var w = s.w[i];
+            Vector3 p = bm[w.boneIndex0].MultiplyPoint3x4(s.v[i]) * w.weight0;
+            if (w.weight1 > 0f) p += bm[w.boneIndex1].MultiplyPoint3x4(s.v[i]) * w.weight1;
+            if (w.weight2 > 0f) p += bm[w.boneIndex2].MultiplyPoint3x4(s.v[i]) * w.weight2;
+            if (w.weight3 > 0f) p += bm[w.boneIndex3].MultiplyPoint3x4(s.v[i]) * w.weight3;
+            return p;
+        }
+
+        /// <summary>Smallest distance (m) between a forearm/hand vertex and a head/torso vertex.</summary>
+        public float MinDist()
+        {
+            var limb = new List<Vector3>(); var core = new List<Vector3>();
+            foreach (var s in sels)
+            {
+                var bm = new Matrix4x4[s.bones.Length];
+                for (int i = 0; i < bm.Length; i++) bm[i] = s.bones[i] != null ? s.bones[i].localToWorldMatrix * s.bind[i] : Matrix4x4.identity;
+                foreach (int i in s.limb) limb.Add(Skin(s, bm, i));
+                foreach (int i in s.core) core.Add(Skin(s, bm, i));
+            }
+            float best = float.MaxValue;
+            foreach (var a in limb) foreach (var b in core) best = Mathf.Min(best, (a - b).sqrMagnitude);
+            return Mathf.Sqrt(best);
+        }
+    }
+
+    /// <summary>Random search + hill climb for the Ninja-Peach seal: elbows well out from the body, forearms up, hands meeting in front of the face.</summary>
+    static void SolveSeal(Transform model, float wantOut, float wantY, float wantFwd)
+    {
+        var rig = new Rig(model);
+        var probe = new SealProbe(model);
+        var rnd = new System.Random(11);
+        System.Func<double, double, float> rr = (a, b) => (float)(a + (b - a) * rnd.NextDouble());
+        float[] lo = { 0f, 50f, -10f, -10f, 0f, -30f, 0f };
+        float[] hi = { 45f, 90f, 50f, 50f, 100f, 90f, 70f };
+
+        System.Func<float[], string, float> eval = (p, log) =>
+        {
+            sealLower = p[0]; sealSwing = p[1]; sealElbow = p[2]; sealForeUp = p[3]; sealYaw = p[4]; sealWrist = p[5]; sealUpperYaw = p[6];
+            rig.Restore();
+            PoseNinjutsu(rig, 0f);
+            Vector3 chest = rig.bone["Chest"].position;
+            Vector3 tipL = rig.bone["MiddleFinger3_L"].position, tipR = rig.bone["MiddleFinger3_R"].position;
+            Vector3 hL = rig.bone["Hand_L"].position, hR = rig.bone["Hand_R"].position;
+            Vector3 eL = rig.bone["ForeArm_L"].position, eR = rig.bone["ForeArm_R"].position;
+            float dTip = (tipL - tipR).magnitude;
+            Vector3 mid = (hL + hR) * 0.5f;
+            float outAvg = (Mathf.Abs(Vector3.Dot(eL - chest, rig.right)) + Mathf.Abs(Vector3.Dot(eR - chest, rig.right))) * 0.5f;
+            float fwd = Vector3.Dot(mid - chest, rig.forward);
+            float up = ((tipL.y - hL.y) + (tipR.y - hR.y)) * 0.5f;
+            float clear = probe.MinDist();
+            float rise = ((eL.y - rig.bone["Arm_L"].position.y) + (eR.y - rig.bone["Arm_R"].position.y)) * 0.5f;   // elbow height above the shoulder joint
+            float cost = 3f * Mathf.Max(0f, -0.04f - rise) + 8f * Mathf.Max(0f, dTip - 0.04f) + 3f * Mathf.Abs(mid.y - wantY) + 4f * Mathf.Max(0f, wantOut - outAvg)
+                       + 30f * Mathf.Max(0f, 0.15f - clear) + 8f * Mathf.Max(0f, 0.07f - up) + 10f * Mathf.Max(0f, wantFwd - fwd);
+            if (log != null)
+                Debug.Log(log + " lower=" + p[0].ToString("F0") + " swing=" + p[1].ToString("F0") + " elbow=" + p[2].ToString("F0") + " foreUp=" + p[3].ToString("F0") + " yaw=" + p[4].ToString("F0") + " wrist=" + p[5].ToString("F0") + " upperYaw=" + p[6].ToString("F0")
+                          + " | tipGap=" + dTip.ToString("F3") + " elbowOut=" + outAvg.ToString("F3") + " handY=" + (mid.y - rig.hipsBaseWorld.y).ToString("F3") + " (chestY " + (chest.y - rig.hipsBaseWorld.y).ToString("F3") + ") fwd=" + fwd.ToString("F3") + " elbowRise=" + rise.ToString("F3") + " fingersUp=" + up.ToString("F3") + " clearance=" + clear.ToString("F3") + " cost=" + cost.ToString("F3"));
+            return cost;
+        };
+
+        eval(new float[] { sealLower, sealSwing, sealElbow, sealForeUp, sealYaw, sealWrist, sealUpperYaw }, "Seal BEFORE (hand y is relative to hips)");
+
+        float best = float.MaxValue; var bp = new float[7];
+        for (int it = 0; it < 2500; it++)
+        {
+            var p = new float[7];
+            for (int k = 0; k < 7; k++) p[k] = rr(lo[k], hi[k]);
+            float c = eval(p, null);
+            if (c < best) { best = c; bp = p; }
+        }
+        for (int it = 0; it < 1500; it++)
+        {
+            float step = Mathf.Lerp(14f, 1.5f, it / 1500f);
+            var p = (float[])bp.Clone();
+            for (int k = 0; k < 7; k++) p[k] = Mathf.Clamp(p[k] + rr(-step, step), lo[k], hi[k]);
+            float c = eval(p, null);
+            if (c < best) { best = c; bp = p; }
+        }
+        eval(bp, "Seal AFTER");
     }
 
 
